@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ajloun Castle | قلعة عجلون</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --c-beige: #F0EAD6;
+            --c-gold: #D4AF37;
+            --c-olive: #3B4A38;
+            --c-black: #1A1A1A;
+            --font-main: 'Cairo', sans-serif;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html, body {
+            overflow-x: hidden;
+            background-color: var(--c-black);
+            font-family: var(--font-main);
+            color: var(--c-beige);
+            scroll-behavior: smooth;
+        }
+
+        /* 3D Canvas */
+        #webgl-canvas {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100vh;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Loader */
+        #loader {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--c-black);
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease;
+        }
+        .spinner {
+            width: 50px; height: 50px;
+            border: 3px solid rgba(212, 175, 55, 0.3);
+            border-radius: 50%;
+            border-top-color: var(--c-gold);
+            animation: spin 1s infinite linear;
+            margin-top: 15px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Typography & Layout */
+        h1, h2, h3 { font-weight: 700; line-height: 1.2; }
+        p { font-weight: 300; line-height: 1.8; font-size: 1.1rem; color: rgba(240, 234, 214, 0.9); }
+        .text-gold { color: var(--c-gold); }
+        .text-center { text-align: center; }
+
+        section {
+            padding: 4rem 2rem; min-height: 100vh;
+            display: flex; flex-direction: column; justify-content: center;
+        }
+
+        /* Hero */
+        #hero { align-items: center; text-align: center; background: linear-gradient(to bottom, rgba(0,0,0,0.3), rgba(0,0,0,0.8)); }
+        .hero-title { font-size: 4rem; text-shadow: 0 10px 30px rgba(0,0,0,0.5); opacity: 0; transform: translateY(30px); }
+        .hero-subtitle { font-size: 1.5rem; color: var(--c-gold); opacity: 0; transform: translateY(30px); margin-bottom: 20px;}
+
+        /* Content Cards */
+        .content-card {
+            background: rgba(59, 74, 56, 0.6);
+            backdrop-filter: blur(8px);
+            padding: 2.5rem; border-radius: 12px;
+            max-width: 600px;
+            border-right: 4px solid var(--c-gold);
+            margin-right: 5%;
+        }
+
+        .detail-card {
+            background: rgba(26, 26, 26, 0.8);
+            backdrop-filter: blur(8px);
+            padding: 2.5rem; border-radius: 12px;
+            max-width: 500px;
+            margin-left: 5%;
+            border-left: 4px solid var(--c-gold);
+            align-self: flex-end;
+        }
+
+        /* Gallery */
+        .gallery-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px; max-width: 1200px; margin: 40px auto; width: 100%;
+        }
+        .gallery-item { height: 200px; background: #333; border-radius: 8px; overflow: hidden; }
+        .gallery-item img { width: 100%; height: 100%; object-fit: cover; opacity: 0.8; transition: 0.3s; }
+        .gallery-item:hover img { opacity: 1; transform: scale(1.05); }
+
+        /* Info */
+        .info-container { display: flex; flex-wrap: wrap; justify-content: center; gap: 3rem; margin-top: 2rem; }
+        .info-box { text-align: center; }
+        .info-box h3 { color: var(--c-gold); margin-bottom: 0.5rem; }
+
+        footer { text-align: center; padding: 2rem; background: #000; color: #555; font-size: 0.9rem; }
+
+        @media (max-width: 768px) {
+            .hero-title { font-size: 2.5rem; }
+            .content-card, .detail-card { width: 100%; margin: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loader">
+        <div>جاري تحميل القلعة...</div>
+        <div class="spinner"></div>
+    </div>
+
+    <canvas id="webgl-canvas"></canvas>
+
+    <section id="hero">
+        <h1 class="hero-title">قلعة عجلون</h1>
+        <p class="hero-subtitle">حصن صلاح الدين المنيع</p>
+    </section>
+
+    <section id="about">
+        <div class="content-card gsap-reveal">
+            <h2 class="text-gold">تاريخ البناء</h2>
+            <br>
+            <p>بنيت القلعة عام 1184م على يد عز الدين أسامة، أحد قادة جيش صلاح الدين الأيوبي. تم تشييدها على قمة جبل عوف لتكون نقطة ارتكاز لحماية طرق التجارة والحج.</p>
+        </div>
+    </section>
+
+    <section id="details">
+        <div class="detail-card gsap-reveal">
+            <h2 class="text-gold">الهندسة العسكرية</h2>
+            <br>
+            <p>تتميز القلعة بأبراجها المربعة ومرامي السهام الضيقة، بالإضافة إلى الخنادق المحفورة في الصخر لزيادة المنعة ضد هجمات الفرنجة.</p>
+        </div>
+    </section>
+
+    <section id="gallery">
+        <h2 class="text-center text-gold gsap-reveal">جولة مصورة</h2>
+        <div class="gallery-grid">
+            <div class="gallery-item"><img src="https://via.placeholder.com/400x300/333/D4AF37?text=صورة+1" alt="1"></div>
+            <div class="gallery-item"><img src="https://via.placeholder.com/400x300/333/D4AF37?text=صورة+2" alt="2"></div>
+            <div class="gallery-item"><img src="https://via.placeholder.com/400x300/333/D4AF37?text=صورة+3" alt="3"></div>
+        </div>
+    </section>
+
+    <section id="info">
+        <h2 class="text-center text-gold gsap-reveal">معلومات الزيارة</h2>
+        <div class="info-container">
+            <div class="info-box gsap-reveal"><h3>الموقع</h3><p>عجلون، الأردن</p></div>
+            <div class="info-box gsap-reveal"><h3>التوقيت</h3><p>8:00 ص - 6:00 م</p></div>
+            <div class="info-box gsap-reveal"><h3>التذاكر</h3><p>رمزية للأردنيين</p></div>
+        </div>
+    </section>
+
+    <footer>&copy; 2024 نموذج تجريبي - قلعة عجلون</footer>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <script>
+        // Setup Scene
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 0.1, 100);
+        camera.position.set(0, 0, 8);
+        
+        const renderer = new THREE.WebGLRenderer({ canvas: document.querySelector('#webgl-canvas'), alpha: true, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.8); // High intensity to ensure visibility
+        scene.add(ambientLight);
+        
+        const dirLight = new THREE.DirectionalLight(0xffaa33, 2);
+        dirLight.position.set(5, 5, 5);
+        scene.add(dirLight);
+
+        let model1, model2;
+        const manager = new THREE.LoadingManager();
+        const loader = new THREE.GLTFLoader(manager);
+
+        // --- LOAD MODEL 1 (1.glb) ---
+        loader.load('1.glb', 
+            (gltf) => {
+                model1 = gltf.scene;
+                model1.position.set(2, 8, 0); // Start high
+                model1.rotation.y = -0.5;
+                // Auto-scale helper (optional, keeps model within view)
+                const box = new THREE.Box3().setFromObject(model1);
+                const size = box.getSize(new THREE.Vector3()).length();
+                if(size > 5) model1.scale.multiplyScalar(5/size); 
+                
+                scene.add(model1);
+            },
+            undefined,
+            (error) => {
+                console.error("Error loading 1.glb:", error);
+                // Fallback: Red Cube
+                const geo = new THREE.BoxGeometry(2,2,2);
+                const mat = new THREE.MeshStandardMaterial({color: 'red', wireframe: true});
+                model1 = new THREE.Mesh(geo, mat);
+                model1.position.set(2, 8, 0);
+                scene.add(model1);
+            }
+        );
+
+        // --- LOAD MODEL 2 (2.glb) ---
+        loader.load('2.glb', 
+            (gltf) => {
+                model2 = gltf.scene;
+                model2.position.set(-2, -5, 0); // Start hidden below
+                model2.scale.set(0,0,0);
+                scene.add(model2);
+            },
+            undefined,
+            (error) => {
+                console.error("Error loading 2.glb:", error);
+                // Fallback: Blue Sphere
+                const geo = new THREE.SphereGeometry(1.2, 32, 32);
+                const mat = new THREE.MeshStandardMaterial({color: 'blue', wireframe: true});
+                model2 = new THREE.Mesh(geo, mat);
+                model2.position.set(-2, -5, 0);
+                model2.scale.set(0,0,0);
+                scene.add(model2);
+            }
+        );
+
+        // Remove Loader when done
+        manager.onLoad = () => {
+            const loaderDiv = document.getElementById('loader');
+            loaderDiv.style.opacity = '0';
+            setTimeout(() => loaderDiv.style.display = 'none', 500);
+            initAnimations();
+        };
+
+        // Fallback if loading takes too long (e.g. file blocked)
+        setTimeout(() => {
+            if(document.getElementById('loader').style.display !== 'none') {
+                console.warn("Loading timed out - forcing start");
+                manager.onLoad();
+            }
+        }, 3000);
+
+        // Animations
+        gsap.registerPlugin(ScrollTrigger);
+
+        function initAnimations() {
+            // Intro
+            if(model1) {
+                gsap.to(model1.position, { y: 0, duration: 2, ease: "power2.out" });
+                gsap.to(model1.rotation, { y: 0, duration: 2.5, ease: "power2.out" });
+            }
+            gsap.to(".hero-title", { opacity: 1, y: 0, duration: 1, delay: 0.5 });
+            gsap.to(".hero-subtitle", { opacity: 1, y: 0, duration: 1, delay: 0.7 });
+
+            // Scroll Interactions
+            const tl = gsap.timeline({
+                scrollTrigger: { trigger: "body", start: "top top", end: "bottom bottom", scrub: 1 }
+            });
+
+            if(model1) {
+                // Rotate Main Model
+                tl.to(model1.rotation, { y: 3.14 * 2 }, 0);
+                // Move it aside for text
+                gsap.to(model1.position, {
+                    x: 3, 
+                    scrollTrigger: { trigger: "#about", start: "top bottom", end: "center center", scrub: 1 }
+                });
+                // Lift it up and away for next section
+                gsap.to(model1.position, {
+                    y: 6, opacity: 0,
+                    scrollTrigger: { trigger: "#details", start: "top bottom", end: "top center", scrub: 1 }
+                });
+            }
+
+            if(model2) {
+                // Emerge Model 2
+                gsap.to(model2.position, {
+                    y: 0,
+                    scrollTrigger: { trigger: "#details", start: "top 80%", end: "center center", scrub: 1 }
+                });
+                gsap.to(model2.scale, {
+                    x: 1, y: 1, z: 1,
+                    scrollTrigger: { trigger: "#details", start: "top 80%", end: "center center", scrub: 1 }
+                });
+                gsap.to(model2.rotation, {
+                    y: 2,
+                    scrollTrigger: { trigger: "#details", start: "top bottom", end: "bottom top", scrub: 1 }
+                });
+            }
+
+            // Text Reveals
+            gsap.utils.toArray('.gsap-reveal').forEach(elem => {
+                gsap.from(elem, {
+                    y: 50, opacity: 0, duration: 1,
+                    scrollTrigger: { trigger: elem, start: "top 85%" }
+                });
+            });
+        }
+
+        // Window Resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth/window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+            renderer.render(scene, camera);
+        }
+        animate();
+    </script>
+</body>
+</html>
